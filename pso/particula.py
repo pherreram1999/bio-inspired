@@ -1,7 +1,6 @@
 from typing import TYPE_CHECKING
 
 import numpy as np
-
 if TYPE_CHECKING:
     from ejambre import Ejambre
 
@@ -9,8 +8,10 @@ if TYPE_CHECKING:
 class Particula:
 
 
-    def __init__(self, ejambre: Ejambre):
-        self.__ejambre = ejambre
+    def __init__(self, ejambre: Ejambre, index: int):
+        self.__ejambre: Ejambre = ejambre
+        self.__index: int = index
+
         # recordar para nuestro problema son potencias
         self.__posicion = self.__posiciones_rand()
         self.__velocidad = self.__velocidades_rand()
@@ -42,9 +43,15 @@ class Particula:
         r1 = np.random.uniform(0, 1, n)
         r2 = np.random.uniform(0, 1, n)
 
+        # depende si es local con vencidarios o global para la toma del lider
+        if not self.__ejambre.localmode:
+            x_gbest = ejambre.x_gbest
+        else:
+            x_gbest, _ = ejambre.get_vecinos_kbest(self.__index)
+
         self.__velocidad = (ejambre.w * self.__velocidad
                             + (ejambre.c1 * r1 * (self.__xp_best - self.__posicion))
-                            + (ejambre.c2 * r2 * (ejambre.x_gbest - self.__posicion)))
+                            + (ejambre.c2 * r2 * (x_gbest - self.__posicion)))
         self.__posicion = self.__posicion + self.__velocidad
 
         self.validar_posicion()

@@ -1,14 +1,17 @@
 """
 Graficas de resultados del PSO
 """
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation, PillowWriter
 
 from planta import Planta
+from rutas import IMAGENES
 
 
-def graficar_convergencia(historico: np.ndarray, guardar_como: str = "convergencia.png", mostrar: bool = True):
+def graficar_convergencia(historico: np.ndarray, guardar_como: str = IMAGENES / "convergencia.png", mostrar: bool = True):
     """
     Grafica el historico de f_gbest para ver la convergencia
     :param historico: valor de f_gbest en cada iteracion
@@ -37,6 +40,7 @@ def graficar_convergencia(historico: np.ndarray, guardar_como: str = "convergenc
     ax.grid(color="#e5e5e5", linewidth=0.8)
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
+    Path(guardar_como).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(guardar_como, dpi=150)
 
     if mostrar:
@@ -45,7 +49,7 @@ def graficar_convergencia(historico: np.ndarray, guardar_como: str = "convergenc
 
 
 def animar_desplazamiento(posiciones: np.ndarray, lideres: np.ndarray, plantas: list[Planta], B: np.ndarray,
-                          pd: float, guardar_como: str = "desplazamiento.gif", mostrar: bool = True, fps: int = 8):
+                          pd: float, guardar_como: str = IMAGENES / "desplazamiento.gif", mostrar: bool = True, fps: int = 8):
     """
     Anima el movimiento de las particulas junto con las restricciones
     :param posiciones: arreglo (iteraciones + 1, particulas, plantas)
@@ -127,6 +131,7 @@ def animar_desplazamiento(posiciones: np.ndarray, lideres: np.ndarray, plantas: 
         return nube, estrella, puntos, estrellas, titulo
 
     animacion = FuncAnimation(fig, actualizar, frames=len(posiciones), interval=1000 / fps)
+    Path(guardar_como).parent.mkdir(parents=True, exist_ok=True)
     animacion.save(guardar_como, writer=PillowWriter(fps=fps), dpi=90)
 
     if mostrar:

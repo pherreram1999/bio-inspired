@@ -19,7 +19,6 @@ class FuncionObjetivo():
         self.__plantas: list[Planta] = plantas
         self.__pd: int = pd
         self.__penalizacion: float = penalizacion
-        pass
 
     def evaluar(self, potencias: np.ndarray) -> float:
         # costo total
@@ -45,6 +44,8 @@ class FuncionObjetivo():
 
         # recordar que se mmultiplico por -1 para invertir la igualdad
         # es la restriccion del problema
+        # en este caso es lo que falta, si falta lo penalizamos
+        # que es lo demandado, mas lo lo que pierde, menos que lo que generemos
         f = self.__pd + p_loss - float(np.sum(potencias))
 
 

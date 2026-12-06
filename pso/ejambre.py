@@ -10,8 +10,29 @@ from planta import Planta
 class Ejambre:
 
 
-    def __init__(self, fo: FuncionObjetivo, plantas: list[Planta], num_particulas: int, iteraciones: int,w: float,c1: float,c2:float):
+    def __init__(
+            self,
+            fo: FuncionObjetivo,
+            plantas: list[Planta],
+            num_particulas: int,
+            iteraciones: int,
+            w: float,
+            c1: float,
+            c2:float,
+            localmode: bool = False):
+        """
+
+        :param fo: Función Objetivo
+        :param plantas: La lista de plantas con sus restricciones
+        :param num_particulas:
+        :param iteraciones: numero maximo de iteraciones
+        :param w:
+        :param c1:
+        :param c2:
+        :param localmode: si es verdadero usa vecindarios en anillo (anterior, ella, siguiente) en vez del lider global
+        """
         self.__fo: FuncionObjetivo = fo
+        self.__numero_particulas = num_particulas
         self.__plantas = plantas
         self.__iteraciones = iteraciones
         self.__x_gbest = np.zeros(len(plantas))
@@ -25,11 +46,26 @@ class Ejambre:
         self.__c1 = c1
         self.__c2 = c2
 
+        self.__localmode = localmode
+
 
         self.__particulas = [
-            Particula(self) for _ in range(num_particulas)
+            Particula(self,i) for i in range(num_particulas)
         ]
-        pass
+
+        if self.__localmode:
+            self.__generar_matriz_vecindarios()
+
+    def __generar_matriz_vecindarios(self):
+        self.__vecindarios = np.zeros((self.__numero_particulas, 3), dtype=int)
+        self.__vecindarios[:,0] = np.arange(0, self.__numero_particulas)
+        self.__vecindarios[:,1] = np.arange(-1, self.__numero_particulas - 1)
+        self.__vecindarios[:,2] = np.arange(1, self.__numero_particulas + 1)
+        self.__vecindarios[0,1] = self.__numero_particulas - 1
+        self.__vecindarios[-1,-1] = 0
+
+        # para almacenar el mejor valor por vencindario en forma de tupla (x_pbest,f_kbest)
+        self.__vecindarios_k_best: list[tuple] = [None] * self.__numero_particulas
 
 
     @property
@@ -76,6 +112,13 @@ class Ejambre:
         """
         return np.array(self.__posiciones_historico)
 
+    @property
+    def localmode(self) -> bool:
+        return self.__localmode
+
+    def get_vecinos_kbest(self,i: int) -> tuple:
+        return self.__vecindarios_k_best[i]
+
     def __registrar_posiciones(self):
         self.__posiciones_historico.append([p.posicion for p in self.__particulas])
 
@@ -87,7 +130,7 @@ class Ejambre:
         for p in self.__particulas:
             p.aptitud = self.__fo(p.posicion)
 
-    def __determinar_particula_lider(self):
+    def __determinar_particula_lider_global(self):
         """
         Dentro de las particulas, determina quien tiene la mejor para actualizar al lider
         :return:
@@ -98,6 +141,15 @@ class Ejambre:
 
         self.__x_gbest = particula_lider.xp_best
         self.__f_gbest = particula_lider.f_xpbest
+
+    def __determinar_particula_lider_vecindarios(self):
+        for i in range(self.__numero_particulas):
+            vecinos = self.__vecindarios[i]
+            best_i = np.argmin([self.__particulas[v].f_xpbest for v in vecinos])
+            p_best = self.__particulas[vecinos[best_i]]
+            self.__vecindarios_k_best[i] = (p_best.xp_best, p_best.f_xpbest)
+
+
 
 
 
@@ -114,9 +166,6 @@ class Ejambre:
             p.determinar_xpbest()
 
 
-
-
-
     def run(self):
         """
         Corre las iteraciones las particulas
@@ -125,8 +174,13 @@ class Ejambre:
         self.__evaluacion()
         self.__posiciones_historico = []
         self.__registrar_posiciones() # posiciones iniciales
+
         for i in range(self.__iteraciones):
-            self.__determinar_particula_lider()
+
+            if self.__localmode:
+                self.__determinar_particula_lider_vecindarios()
+
+            self.__determinar_particula_lider_global()
             self.__actualizar_posiciones()
             self.__evaluacion()
             self.__actualizar_xpbest_particulas()
@@ -136,7 +190,10 @@ class Ejambre:
             self.__registrar_posiciones()
 
         # solo para al final se consiga el mejor resultado
-        self.__determinar_particula_lider()
+        self.__determinar_particula_lider_global()
+        # ajuste menor para las graficas, aunque creo se podria mejorar si invocasmo buscar al lider despues de actualizar posiciones
+        self.__f_gbest_historico[-1] = self.__f_gbest
+        self.__x_gbest_historico[-1] = self.__x_gbest
 
     def __call__(self, *args, **kwargs):
         """
@@ -149,4 +206,3 @@ class Ejambre:
 
 
 
-        pass
