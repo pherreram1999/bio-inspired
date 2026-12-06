@@ -17,12 +17,21 @@ def main():
     # cargamos la matriz de perdidas (15x15)
     B = np.loadtxt("matriz_B.csv", delimiter=",")
 
-    fo = FuncionObjetivo(plantas,B)
+    fo = FuncionObjetivo(plantas,B,940)
 
 
-    Ejambre(fo,plantas,10)
+    ejambre = Ejambre(
+        fo,
+        plantas,
+        10,
+        100,
+        0.7,
+        1.5,
+        1.5
+    )
 
 
+    ejambre.run()
 
     pass
 

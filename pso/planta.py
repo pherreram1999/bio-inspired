@@ -18,12 +18,20 @@ class Planta:
         self.__b = costos[1]
         self.__c = costos[2]
 
-    def rand(self):
+    def pos_rand(self):
         """
         Generar un valor aleatorio dentro de los limites de la planta
         :return:
         """
         return random.uniform(self.__li, self.__ls)
+
+    def vel_rand(self):
+        """
+        Genera un valor aleatorio dentro de la amplitud
+        :return:
+        """
+        d = self.__ls - self.__li
+        return random.uniform(-d, d)
 
 
     @property
