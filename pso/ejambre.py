@@ -17,6 +17,10 @@ class Ejambre:
         self.__x_gbest = np.zeros(len(plantas))
         self.__f_gbest = 0
 
+        self.__f_gbest_historico = np.zeros(self.__iteraciones)
+        self.__x_gbest_historico = np.zeros((self.__iteraciones, len(plantas)))
+        self.__posiciones_historico = []
+
         self.__w = w
         self.__c1 = c1
         self.__c2 = c2
@@ -53,6 +57,27 @@ class Ejambre:
     def x_gbest(self) -> np.ndarray:
         return self.__x_gbest.copy()
 
+    @property
+    def g_gbest_historico(self) -> np.ndarray:
+        return self.__f_gbest_historico.copy()
+
+    @property
+    def x_gbest_historico(self) -> np.ndarray:
+        return self.__x_gbest_historico.copy()
+
+    @property
+    def f_gbest(self) -> float:
+        return self.__f_gbest
+
+    @property
+    def posiciones_historico(self) -> np.ndarray:
+        """
+        :return: arreglo (iteraciones + 1, particulas, plantas)
+        """
+        return np.array(self.__posiciones_historico)
+
+    def __registrar_posiciones(self):
+        self.__posiciones_historico.append([p.posicion for p in self.__particulas])
 
     def __evaluacion(self):
         """
@@ -98,11 +123,17 @@ class Ejambre:
         :return:
         """
         self.__evaluacion()
-        for _ in range(self.__iteraciones):
+        self.__posiciones_historico = []
+        self.__registrar_posiciones() # posiciones iniciales
+        for i in range(self.__iteraciones):
             self.__determinar_particula_lider()
             self.__actualizar_posiciones()
             self.__evaluacion()
             self.__actualizar_xpbest_particulas()
+
+            self.__f_gbest_historico[i] = self.__f_gbest
+            self.__x_gbest_historico[i] = self.__x_gbest
+            self.__registrar_posiciones()
 
         # solo para al final se consiga el mejor resultado
         self.__determinar_particula_lider()

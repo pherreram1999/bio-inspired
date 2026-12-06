@@ -1,0 +1,300 @@
+{
+  "schema_version": 1,
+  "diagram_type": "class",
+  "meta": {
+    "title": "PSO para despacho económico",
+    "subtitle": "Enjambre, partículas, plantas y función objetivo con penalización",
+    "locale": "es",
+    "output": "diagramas/clases-pso.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 190,
+    "gapY": 130
+  },
+  "types": [
+    {
+      "id": "ejambre",
+      "label": "Ejambre",
+      "kind": "class",
+      "sublabel": "Controla las iteraciones y el líder",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "fo",
+          "type": "FuncionObjetivo",
+          "visibility": "private"
+        },
+        {
+          "name": "plantas",
+          "type": "list[Planta]",
+          "visibility": "private"
+        },
+        {
+          "name": "particulas",
+          "type": "list[Particula]",
+          "visibility": "private"
+        },
+        {
+          "name": "iteraciones",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "w, c1, c2",
+          "type": "float",
+          "visibility": "private"
+        },
+        {
+          "name": "x_gbest",
+          "type": "ndarray",
+          "visibility": "private"
+        },
+        {
+          "name": "f_gbest",
+          "type": "float",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "run",
+          "returns": "None",
+          "visibility": "public"
+        },
+        {
+          "name": "__call__",
+          "returns": "None",
+          "visibility": "public"
+        },
+        {
+          "name": "evaluacion",
+          "returns": "None",
+          "visibility": "private"
+        },
+        {
+          "name": "determinar_particula_lider",
+          "returns": "None",
+          "visibility": "private"
+        },
+        {
+          "name": "actualizar_posiciones",
+          "returns": "None",
+          "visibility": "private"
+        },
+        {
+          "name": "actualizar_xpbest_particulas",
+          "returns": "None",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "fo",
+      "label": "FuncionObjetivo",
+      "kind": "class",
+      "sublabel": "Costo + R·max(0, faltante)²",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "B",
+          "type": "ndarray",
+          "visibility": "private"
+        },
+        {
+          "name": "plantas",
+          "type": "list[Planta]",
+          "visibility": "private"
+        },
+        {
+          "name": "pd",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "penalizacion",
+          "type": "float",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "evaluar",
+          "returns": "float",
+          "visibility": "public",
+          "parameters": "potencias: ndarray"
+        },
+        {
+          "name": "__call__",
+          "returns": "float",
+          "visibility": "public",
+          "parameters": "posiciones: ndarray"
+        }
+      ]
+    },
+    {
+      "id": "particula",
+      "label": "Particula",
+      "kind": "class",
+      "sublabel": "Una propuesta de potencias",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "ejambre",
+          "type": "Ejambre",
+          "visibility": "private"
+        },
+        {
+          "name": "posicion",
+          "type": "ndarray",
+          "visibility": "private"
+        },
+        {
+          "name": "velocidad",
+          "type": "ndarray",
+          "visibility": "private"
+        },
+        {
+          "name": "aptitud",
+          "type": "float",
+          "visibility": "private"
+        },
+        {
+          "name": "xp_best",
+          "type": "ndarray",
+          "visibility": "private"
+        },
+        {
+          "name": "f_xpbest",
+          "type": "float",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "actualizar_posicion",
+          "returns": "None",
+          "visibility": "public"
+        },
+        {
+          "name": "validar_posicion",
+          "returns": "None",
+          "visibility": "public"
+        },
+        {
+          "name": "determinar_xpbest",
+          "returns": "None",
+          "visibility": "public"
+        },
+        {
+          "name": "posiciones_rand",
+          "returns": "ndarray",
+          "visibility": "private"
+        },
+        {
+          "name": "velocidades_rand",
+          "returns": "ndarray",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "planta",
+      "label": "Planta",
+      "kind": "class",
+      "sublabel": "Límites y costos de un generador",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "li",
+          "type": "float",
+          "visibility": "private"
+        },
+        {
+          "name": "ls",
+          "type": "float",
+          "visibility": "private"
+        },
+        {
+          "name": "a, b, c",
+          "type": "float",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "pos_rand",
+          "returns": "float",
+          "visibility": "public"
+        },
+        {
+          "name": "vel_rand",
+          "returns": "float",
+          "visibility": "public"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "contiene",
+      "from": "ejambre",
+      "to": "particula",
+      "kind": "composition",
+      "label": "crea y contiene"
+    },
+    {
+      "id": "usa_fo",
+      "from": "ejambre",
+      "to": "fo",
+      "kind": "association",
+      "label": "evalúa con"
+    },
+    {
+      "id": "fo_plantas",
+      "from": "fo",
+      "to": "planta",
+      "kind": "aggregation",
+      "label": "costos"
+    },
+    {
+      "id": "part_planta",
+      "from": "particula",
+      "to": "planta",
+      "kind": "dependency",
+      "label": "límites"
+    },
+    {
+      "id": "ej_planta",
+      "from": "ejambre",
+      "to": "planta",
+      "kind": "aggregation"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Referencia al enjambre",
+      "items": [
+        "Particula guarda su Ejambre y lee fo, plantas, w, c1, c2 y x_gbest"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Ciclo de run",
+      "items": [
+        "Evaluar, elegir líder, mover, validar límites, evaluar y actualizar pbest"
+      ]
+    }
+  ]
+}
