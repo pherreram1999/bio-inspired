@@ -69,6 +69,10 @@ class Ejambre:
 
 
     @property
+    def evaluaciones(self) -> int:
+        return self.__fo.evaluaciones
+
+    @property
     def plantas(self):
         return self.__plantas.copy()
 
@@ -171,7 +175,7 @@ class Ejambre:
         Corre las iteraciones las particulas
         :return:
         """
-        self.__evaluacion()
+        # la evaluacion inicial ya se hizo al crear las particulas
         self.__posiciones_historico = []
         self.__registrar_posiciones() # posiciones iniciales
 

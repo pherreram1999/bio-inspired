@@ -67,6 +67,7 @@ def mostrar_resultado(ejambre: Ejambre, B: np.ndarray, pd: float):
     faltante = pd + perdidas - x.sum() # lo faltante nos paso
 
     print(f"Mejor aptitud (costo + penalizacion): {ejambre.f_gbest:,.2f}")
+    print(f"Evaluaciones de la funcion objetivo: {ejambre.evaluaciones:,}")
     print(f"Potencia por planta (MW): {np.round(x, 2).tolist()}")
     print(f"Producida: {x.sum():,.2f} MW | Perdidas: {perdidas:,.2f} MW | Demanda: {pd:,.0f} MW")
     print("Cubre la demanda" if faltante <= 0 else f"No cubre la demanda, faltan {faltante:,.4f} MW")
@@ -76,15 +77,19 @@ def main():
     plantas, B = cargar_datos()
     pd = 1980  # potencia demandada
 
+    # parametros finales (160,000 evaluaciones)
+    # local: num_particulas=100, iteraciones=1599, w=0.05, c1=1.0, c2=2.0, penalizacion=100_000
+    # global: num_particulas=20, iteraciones=7999, w=0.05, c1=1.5, c2=2.5, penalizacion=10_000
     ejambre = ejecutar_pso(
         plantas,
         B,
         pd,
-        num_particulas=50,
-        iteraciones=800,
-        w=0.7,
-        c1=1.5,
-        c2=1.5,
+        num_particulas=100,
+        iteraciones=1599,
+        w=0.05,
+        c1=1.0,
+        c2=2.0,
+        penalizacion=100_000,
         localmode=True,
     )
 

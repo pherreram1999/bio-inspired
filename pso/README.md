@@ -89,14 +89,18 @@ Las partículas forman un anillo: cada una está enlazada con su **anterior** y 
 
 ### Parámetros usados
 
-| Parámetro | Valor |
-|---|---|
-| Partículas | 50 (también se probó 1200) |
-| Iteraciones | 800 |
-| Inercia $w$ | 0.7 |
-| $c_1$, $c_2$ | 1.5, 1.5 |
-| Penalización $R$ | 1000 |
-| Modo | `localmode=True` (anillo) o `False` (global) |
+Se afinaron con `afinacion.py` (160,000 evaluaciones por corrida, igual en las dos variantes):
+
+| Parámetro | Global | Local |
+|---|---|---|
+| Partículas | 20 | 100 |
+| Iteraciones | 7999 | 1599 |
+| Inercia $w$ | 0.05 | 0.05 |
+| $c_1$ | 1.5 | 1.0 |
+| $c_2$ | 2.5 | 2.0 |
+| Penalización $R$ | 10,000 | 100,000 |
+
+Las pruebas iniciales (secciones 4.2 en adelante) se hicieron con 50 partículas, 800 iteraciones, $w$ = 0.7, $c_1$ = $c_2$ = 1.5 y $R$ = 1000.
 
 ## 3. Diagrama de clases
 
@@ -178,19 +182,40 @@ classDiagram
 
 ## 4. Resultados
 
-### Convergencia, modo global ($P_D$ = 1980 MW, 1200 partículas, semilla 0)
+### 4.1 Resultados finales (30 corridas por variante, semillas 100 a 129)
+
+Con `experimentos.py`, 160,000 evaluaciones por corrida. La referencia es 29,850.59.
+
+| Configuración | Variante | Mejor que cubre la demanda | Media | Desv. est. | Brecha media | Cubren la demanda (g ≤ 0) |
+|---|---|---|---|---|---|---|
+| Parámetros iniciales | Global | 30,239.79 | 30,384.00 | 150.54 | 1.79 % | 21/30 |
+| Parámetros iniciales | Local | 30,263.01 | 30,432.07 | 69.89 | 1.95 % | 20/30 |
+| Parámetros afinados | Global | 30,021.12 | 30,109.46 | 81.62 | 0.87 % | 23/30 |
+| Parámetros afinados | Local | 29,966.43 | 30,025.23 | 32.66 | 0.59 % | 17/30 |
+
+"Mejor que cubre la demanda" es el menor costo entre las corridas con g ≤ 0. Hubo valores un poco menores pero que se quedan cortos de la demanda (por ejemplo GBest afinado 29,979.31, faltan 0.004 MW), y esos no se cuentan como mejor resultado. La tabla de cada experimento trae las dos columnas.
+
+Las tablas completas, las corridas y las gráficas están en `resources/resultados/`:
+
+- `convergencia_*.png`: curva promedio ± desviación de las 30 corridas, con el mejor valor que cubre la demanda en la leyenda.
+- `convergencia_mejor_*.png`: la mejor corrida de cada variante (la que cubre la demanda y cuesta menos), con su valor y su brecha.
+- `cajas_*.png`: diagrama de cajas del costo final, con el mejor valor que cubre la demanda entre paréntesis.
+
+Para rehacer tablas y gráficas con las corridas ya guardadas (sin volver a correr): `uv run experimentos.py 160000 --graficas`.
+
+### 4.2 Pruebas iniciales: convergencia, modo global ($P_D$ = 1980 MW, 1200 partículas, semilla 0)
 
 ![Convergencia del PSO con demanda de 1980 MW](resources/imagenes/convergencia_pd1980.png)
 
 La aptitud baja rápido en las primeras 200 iteraciones y después se estanca, con pocas mejoras. Termina en **30,184.41**.
 
-### Global contra local (50 partículas, 800 iteraciones, semilla 0)
+### 4.3 Global contra local (50 partículas, 800 iteraciones, semilla 0)
 
 ![Convergencia global contra local](resources/imagenes/comparacion_global_local.png)
 
 El modo local baja más despacio porque la información del mejor valor tarda en recorrer el anillo.
 
-### Viabilidad (10 ejecuciones por configuración, semillas 0 a 9)
+### 4.4 Viabilidad (10 ejecuciones por configuración, semillas 0 a 9)
 
 La referencia es **29,850.59**, calculada con SLSQP (ver [`problem.pdf`](resources/referencias/problem.pdf)). No es un valor publicado.
 
@@ -201,7 +226,7 @@ La referencia es **29,850.59**, calculada con SLSQP (ver [`problem.pdf`](resourc
 | Global, 1200 partículas | 30,184.41 | 30,280.52 | 30,404.26 | 78.10 |
 | Local, 1200 partículas | 30,336.56 | 30,447.44 | 30,518.84 | 50.28 |
 
-- **Todas las configuraciones son viables:** respetan los límites y cubren la demanda. En algunas corridas queda un faltante de hasta 0.014 MW, propio de la penalización externa.
+- **Respetan los límites y casi siempre cubren la demanda.** En algunas corridas queda un faltante de hasta 0.014 MW, propio de la penalización externa, así que con g ≤ 0 estricto esas no cuentan como viables.
 - **Ninguna alcanza el óptimo:** el mejor resultado de cada configuración queda entre 1.1 % y 1.8 % sobre la referencia, y el peor de todos, 3.6 %.
 - **El modo local no mejoró el costo en estas pruebas.** Sí redujo la dispersión entre corridas con 50 y con 1200 partículas, pero converge más lento con las mismas 800 iteraciones.
 - **Más partículas ayudan** a los dos modos.
@@ -227,7 +252,7 @@ def validar_posicion(self):
             self.__velocidad[i] = 0
 ```
 
-Comparación en modo global, 1200 partículas y 800 iteraciones (esta variante **no está aplicada** en el código):
+Comparación en modo global, 1200 partículas y 800 iteraciones (esta variante **no está aplicada** en el código principal, está aparte en `experimental_recorte.py`):
 
 | Corrección de límites | Mejor | Promedio | Peor |
 |---|---|---|---|
@@ -240,18 +265,26 @@ Con el recorte, las 10 ejecuciones llegan a la referencia. Queda un faltante de 
 
 ```
 pso/
-├── main.py            # punto de entrada
-├── ejambre.py         # enjambre (global y local)
+├── main.py                  # punto de entrada
+├── ejambre.py               # enjambre (global y local)
 ├── particula.py
 ├── planta.py
-├── FO.py              # función objetivo
+├── FO.py                    # función objetivo
 ├── graficador.py
-├── rutas.py           # rutas de resources/
-├── diagramas/         # diagrama de clases interactivo
+├── rutas.py                 # rutas de resources/
+├── afinacion.py             # barrido de parámetros por etapas
+├── experimentos.py          # 30 corridas por variante, tablas y gráficas
+├── video.py                 # video de una corrida
+├── videoPSO.py              # paneles del video
+├── experimental_recorte.py  # variante con recorte al límite (aparte)
+├── diagramas/               # diagrama de clases interactivo
 └── resources/
-    ├── datos/         # plantas.csv, matriz_B.csv
-    ├── imagenes/      # gráficas y animación
-    └── referencias/   # PDFs del problema y de la teoría
+    ├── datos/               # plantas.csv, matriz_B.csv
+    ├── afinacion_40k/       # primera ronda de afinación (40,000 evaluaciones); afinacion.py --reducida usa su mejores.json
+    ├── afinacion_160k/      # corridas y mejores parámetros (160,000 evaluaciones)
+    ├── resultados/          # tablas, corridas y gráficas de los experimentos finales (160,000 evaluaciones)
+    ├── imagenes/            # gráficas y videos
+    └── referencias/         # PDFs del problema y de la teoría
 ```
 
 Las rutas se calculan desde `rutas.py`, así que el programa funciona sin importar desde qué carpeta se ejecute.
@@ -262,6 +295,20 @@ Las rutas se calculan desde `rutas.py`, así que el programa funciona sin import
 uv run main.py
 ```
 
+Afinación, experimentos y video:
+
+```bash
+uv run afinacion.py 40000                  # barrido completo (5 etapas)
+uv run afinacion.py 160000 --reducida      # barrido corto con más evaluaciones
+uv run experimentos.py 160000              # 30 corridas por variante con los mejores parámetros
+uv run experimentos.py 160000 --inicial    # lo mismo con los parámetros iniciales
+uv run experimentos.py 160000 --graficas   # solo rehace tablas y gráficas con lo guardado
+uv run video.py local --semilla 120        # video de una corrida
+uv run experimental_recorte.py 160000      # variante con recorte al límite
+```
+
+Con `--procesos N` se indica cuántos núcleos usar.
+
 `main.py` usa dos funciones que puedes llamar desde otro script:
 
 ```python
@@ -270,8 +317,8 @@ from main import cargar_datos, ejecutar_pso, mostrar_resultado
 plantas, B = cargar_datos()
 ejambre = ejecutar_pso(
     plantas, B, 1980,
-    num_particulas=50, iteraciones=800,
-    w=0.7, c1=1.5, c2=1.5,
+    num_particulas=100, iteraciones=1599,
+    w=0.05, c1=1.0, c2=2.0, penalizacion=100_000,
     localmode=True,     # False = líder global, True = vecindario en anillo
     semilla=0,          # opcional: hace la ejecución reproducible
 )

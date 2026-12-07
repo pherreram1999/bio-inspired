@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -16,10 +18,10 @@ class Particula:
         self.__posicion = self.__posiciones_rand()
         self.__velocidad = self.__velocidades_rand()
 
-        self.__aptitud: float = 0 # es nuestra funcion evaludada
-
         self.__xp_best: np.ndarray = self.__posicion.copy() # al ser creado, la mejor posicion visitada es ella misma
         self.__f_xpbest: float = self.__ejambre.fo(self.__xp_best)
+
+        self.__aptitud: float = self.__f_xpbest # es nuestra funcion evaludada, ya se evaluo arriba
 
     def __velocidades_rand(self) -> np.ndarray:
         plantas = self.__ejambre.plantas

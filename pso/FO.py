@@ -20,36 +20,46 @@ class FuncionObjetivo():
         self.__pd: int = pd
         self.__penalizacion: float = penalizacion
 
+        # los coeficientes en arreglos para no usar ciclos
+        self.__a = np.array([p.a for p in plantas])
+        self.__b = np.array([p.b for p in plantas])
+        self.__c = np.array([p.c for p in plantas])
+
+        # cuenta cuantas veces se evalua la funcion
+        self.__evaluaciones: int = 0
+
+    @property
+    def evaluaciones(self) -> int:
+        return self.__evaluaciones
+
+    def costo(self, potencias: np.ndarray) -> float:
+        # costo total, sin penalizacion
+        return float(np.sum(self.__a * potencias ** 2 + self.__b * potencias + self.__c))
+
+    def perdidas(self, potencias: np.ndarray) -> float:
+        # perdida de potencia por los medios de transporte, se utiliza la matriz propuesta
+        # el arroba representa multiplicacion de matrices
+        return float(potencias @ self.__B @ potencias) / 10_000
+
+    def faltante(self, potencias: np.ndarray) -> float:
+        # recordar que se mmultiplico por -1 para invertir la igualdad
+        # es lo que falta: lo demandado, mas lo que pierde, menos lo que generemos
+        # si es mayor que 0 no se cubre la demanda
+        return self.__pd + self.perdidas(potencias) - float(np.sum(potencias))
+
     def evaluar(self, potencias: np.ndarray) -> float:
+        self.__evaluaciones += 1
+
         # costo total
-        F = 0
-        for i,P in enumerate(potencias):
-            planta: Planta = self.__plantas[i]
-            F = F + ( planta.a * (P**2) + (planta.b * P) + planta.c )
+        F = self.costo(potencias)
 
         # Lo sigue es parte de restriccion del problema
         # se debe cubir la demada de los usuarios que esta dada pd (potencia demandada)
-        n = len(potencias)
-
-        # perdida de potencia por los medios de transporte, se utiliza la matriz propuesta
-        p_loss = 0
-        for i in range(n):
-            for j in range(n):
-                p_loss = p_loss + (potencias[i] * self.__B[i,j] * potencias[j])
-
-        p_loss = p_loss / 10_000
+        f = self.faltante(potencias)
 
         # aplicamos las restriccione por penalizacion externa
-
-
-        # recordar que se mmultiplico por -1 para invertir la igualdad
-        # es la restriccion del problema
-        # en este caso es lo que falta, si falta lo penalizamos
-        # que es lo demandado, mas lo lo que pierde, menos que lo que generemos
-        f = self.__pd + p_loss - float(np.sum(potencias))
-
-
-        return F + (self.__penalizacion * (np.max([0, f]) ** 2)  )
+        # si falta lo penalizamos
+        return F + (self.__penalizacion * (max(0.0, f) ** 2))
 
 
     def __call__(self,posiciones: np.ndarray) -> float:
