@@ -4,7 +4,7 @@ import numpy as np
 
 from FO import FuncionObjetivo
 from ejambre import Ejambre
-from graficador import graficar_convergencia, animar_desplazamiento
+from graficador import graficar_convergencia
 from planta import Planta
 from rutas import PLANTAS_CSV, MATRIZ_B_CSV
 
@@ -96,7 +96,6 @@ def main():
     mostrar_resultado(ejambre, B, pd)
 
     #graficar_convergencia(ejambre.g_gbest_historico)
-    #animar_desplazamiento(ejambre.posiciones_historico, ejambre.x_gbest_historico, plantas, B, pd)
 
 
 if __name__ == "__main__":

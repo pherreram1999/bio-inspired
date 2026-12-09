@@ -34,7 +34,7 @@ El algoritmo de enjambre de partículas (PSO) mueve un conjunto de soluciones ca
 
 ### Manejo de restricciones
 
-**Balance de potencia (penalización externa).** Solo se castiga cuando falta potencia, con $R = 1000$:
+**Balance de potencia (penalización externa).** Solo se castiga cuando falta potencia, con un peso $R$ que depende de la configuración (ver *Parámetros usados*):
 
 $$\text{aptitud} = F(\mathbf{P}) + R \cdot \max(0,\; P_D + P_{loss} - \textstyle\sum_i P_i)^2$$
 
@@ -46,9 +46,9 @@ La restricción original es $h(\mathbf{P}) = \sum_i P_i - P_{loss} - P_D \ge 0$.
 | Cubre justo | $h = 0$ | $f = 0$ | 0 |
 | Sobra potencia | $h > 0$ | $f < 0$ (es el excedente) | 0 |
 
-En `FO.py`, la variable `f` es el **faltante**: demanda más pérdidas menos producción. Un valor negativo no es un error, significa que se produce más de lo necesario. Por ejemplo, $f = -4$ indica 4 MW de sobra y no se castiga, mientras que $f = +4$ indica 4 MW de falta y cuesta $1000 \cdot 4^2 = 16{,}000$.
+En `FO.py`, la variable `f` es el **faltante**: demanda más pérdidas menos producción. Un valor negativo no es un error, significa que se produce más de lo necesario. Por ejemplo, $f = -4$ indica 4 MW de sobra y no se castiga, mientras que $f = +4$ indica 4 MW de falta y, con $R = 1000$, cuesta $1000 \cdot 4^2 = 16{,}000$.
 
-Como solo se castiga cuando falta, la restricción actúa como una **desigualdad ($\ge$)** y no como una igualdad. Por eso algunas soluciones tienen unos MW de excedente y otras un faltante de milésimas, porque la penalización no es infinita. `problem.pdf` la escribe con $\ge 0$ pero la llama "de igualdad", y el modelo original de GAMS usa $= 0$. Si se pidiera igualdad, bastaría penalizar también el excedente usando $f^2$ en lugar de $\max(0, f)^2$.
+Como solo se castiga cuando falta, la restricción actúa como una **desigualdad ($\ge$)** y no como una igualdad. Por eso algunas soluciones tienen unos MW de excedente y otras un faltante de milésimas, porque la penalización no es infinita. Si se pidiera igualdad, bastaría penalizar también el excedente usando $f^2$ en lugar de $\max(0, f)^2$.
 
 **Límites de cada planta.** Si una potencia sale de su rango, se genera una nueva posición y velocidad al azar para esa variable.
 
@@ -100,7 +100,7 @@ Se afinaron con `afinacion.py` (160,000 evaluaciones por corrida, igual en las d
 | $c_2$ | 2.5 | 2.0 |
 | Penalización $R$ | 10,000 | 100,000 |
 
-Las pruebas iniciales (secciones 4.2 en adelante) se hicieron con 50 partículas, 800 iteraciones, $w$ = 0.7, $c_1$ = $c_2$ = 1.5 y $R$ = 1000.
+Los parámetros iniciales del equipo eran 50 partículas, 800 iteraciones, $w$ = 0.7, $c_1$ = $c_2$ = 1.5 y $R$ = 1000. Para compararlos con los afinados, `experimentos.py --inicial` los corre con el mismo presupuesto de 160,000 evaluaciones (50 partículas, 3199 iteraciones).
 
 ## 3. Diagrama de clases
 
@@ -178,13 +178,13 @@ classDiagram
 | `Ejambre` | `ejambre.py` | Controla las iteraciones, arma el vecindario, elige líderes y guarda el historial |
 | `rutas` | `rutas.py` | Rutas de `resources/`, calculadas desde el propio archivo |
 | `main` | `main.py` | Carga datos, ejecuta el PSO y muestra el resultado |
-| `graficador` | `graficador.py` | Gráfica de convergencia y animación |
+| `graficador` | `graficador.py` | Gráfica de convergencia de una ejecución |
 
 ## 4. Resultados
 
 ### 4.1 Resultados finales (30 corridas por variante, semillas 100 a 129)
 
-Con `experimentos.py`, 160,000 evaluaciones por corrida. La referencia es 29,850.59.
+Con `experimentos.py`, 160,000 evaluaciones por corrida. La referencia es 29,850.59, calculada por nosotros con SLSQP (no es un valor publicado).
 
 | Configuración | Variante | Mejor que cubre la demanda | Media | Desv. est. | Brecha media | Cubren la demanda (g ≤ 0) |
 |---|---|---|---|---|---|---|
@@ -200,68 +200,11 @@ Las tablas completas, las corridas y las gráficas están en `resources/resultad
 - `convergencia_*.png`: curva promedio ± desviación de las 30 corridas, con el mejor valor que cubre la demanda en la leyenda.
 - `convergencia_mejor_*.png`: la mejor corrida de cada variante (la que cubre la demanda y cuesta menos), con su valor y su brecha.
 - `cajas_*.png`: diagrama de cajas del costo final, con el mejor valor que cubre la demanda entre paréntesis.
+- `corridas_*.csv`, `historicos_*.npz` y `tabla_*.md`: resultados de cada corrida, historiales y tabla resumen.
 
 Para rehacer tablas y gráficas con las corridas ya guardadas (sin volver a correr): `uv run experimentos.py 160000 --graficas`.
 
-### 4.2 Pruebas iniciales: convergencia, modo global ($P_D$ = 1980 MW, 1200 partículas, semilla 0)
-
-![Convergencia del PSO con demanda de 1980 MW](resources/imagenes/convergencia_pd1980.png)
-
-La aptitud baja rápido en las primeras 200 iteraciones y después se estanca, con pocas mejoras. Termina en **30,184.41**.
-
-### 4.3 Global contra local (50 partículas, 800 iteraciones, semilla 0)
-
-![Convergencia global contra local](resources/imagenes/comparacion_global_local.png)
-
-El modo local baja más despacio porque la información del mejor valor tarda en recorrer el anillo.
-
-### 4.4 Viabilidad (10 ejecuciones por configuración, semillas 0 a 9)
-
-La referencia es **29,850.59**, calculada con SLSQP (ver [`problem.pdf`](resources/referencias/problem.pdf)). No es un valor publicado.
-
-| Configuración | Mejor | Promedio | Peor | Desv. est. |
-|---|---|---|---|---|
-| Global, 50 partículas | 30,328.39 | 30,627.56 | 30,924.70 | 180.51 |
-| Local, 50 partículas | 30,378.59 | 30,668.30 | 30,858.20 | 120.25 |
-| Global, 1200 partículas | 30,184.41 | 30,280.52 | 30,404.26 | 78.10 |
-| Local, 1200 partículas | 30,336.56 | 30,447.44 | 30,518.84 | 50.28 |
-
-- **Respetan los límites y casi siempre cubren la demanda.** En algunas corridas queda un faltante de hasta 0.014 MW, propio de la penalización externa, así que con g ≤ 0 estricto esas no cuentan como viables.
-- **Ninguna alcanza el óptimo:** el mejor resultado de cada configuración queda entre 1.1 % y 1.8 % sobre la referencia, y el peor de todos, 3.6 %.
-- **El modo local no mejoró el costo en estas pruebas.** Sí redujo la dispersión entre corridas con 50 y con 1200 partículas, pero converge más lento con las mismas 800 iteraciones.
-- **Más partículas ayudan** a los dos modos.
-
-Mejor reparto obtenido con el modo global y 1200 partículas (semilla 0, MW):
-
-| Planta | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| PSO | 590.43 | 349.73 | 58.09 | 66.01 | 152.59 | 392.87 | 455.94 | 102.39 | 28.75 | 32.02 | 40.98 | 54.30 | 45.61 | 17.34 | 15.38 |
-| Referencia | 539.36 | 363.83 | 20 | 95.87 | 150 | 460 | 465 | 100 | 25 | 25 | 20 | 57.29 | 25 | 15 | 15 |
-
-Producción total: 2402.43 MW. Pérdidas: 421.54 MW. Entregado: 1980.89 MW.
-
-## 5. Mejora propuesta: recortar al límite
-
-En la solución de referencia, 11 de las 15 plantas están en su mínimo o máximo. Reiniciar al azar aleja a las partículas de esa frontera. La alternativa es dejar la potencia en el límite que cruzó y poner su velocidad en cero:
-
-```python
-def validar_posicion(self):
-    for i, p in enumerate(self.__ejambre.plantas):
-        if not p.li <= self.__posicion[i] <= p.ls:
-            self.__posicion[i] = np.clip(self.__posicion[i], p.li, p.ls)
-            self.__velocidad[i] = 0
-```
-
-Comparación en modo global, 1200 partículas y 800 iteraciones (esta variante **no está aplicada** en el código principal, está aparte en `experimental_recorte.py`):
-
-| Corrección de límites | Mejor | Promedio | Peor |
-|---|---|---|---|
-| Reinicio aleatorio (actual) | 30,184.41 | 30,280.52 | 30,404.26 |
-| Recorte al límite | 29,850.54 | 29,850.54 | 29,850.54 |
-
-Con el recorte, las 10 ejecuciones llegan a la referencia. Queda un faltante de unos 0.0074 MW, propio de la penalización externa, y por eso el costo aparece ligeramente por debajo de 29,850.59.
-
-## 6. Estructura del proyecto
+## 5. Estructura del proyecto
 
 ```
 pso/
@@ -270,32 +213,27 @@ pso/
 ├── particula.py
 ├── planta.py
 ├── FO.py                    # función objetivo
-├── graficador.py
+├── graficador.py            # gráfica de convergencia
 ├── rutas.py                 # rutas de resources/
 ├── afinacion.py             # barrido de parámetros por etapas
 ├── experimentos.py          # 30 corridas por variante, tablas y gráficas
-├── video.py                 # video de una corrida
-├── videoPSO.py              # paneles del video
-├── experimental_recorte.py  # variante con recorte al límite (aparte)
 ├── diagramas/               # diagrama de clases interactivo
 └── resources/
     ├── datos/               # plantas.csv, matriz_B.csv
     ├── afinacion_40k/       # primera ronda de afinación (40,000 evaluaciones); afinacion.py --reducida usa su mejores.json
     ├── afinacion_160k/      # corridas y mejores parámetros (160,000 evaluaciones)
-    ├── resultados/          # tablas, corridas y gráficas de los experimentos finales (160,000 evaluaciones)
-    ├── imagenes/            # gráficas y videos
-    └── referencias/         # PDFs del problema y de la teoría
+    └── resultados/          # tablas, corridas y gráficas de los experimentos finales (160,000 evaluaciones)
 ```
 
 Las rutas se calculan desde `rutas.py`, así que el programa funciona sin importar desde qué carpeta se ejecute.
 
-## 7. Ejecución
+## 6. Ejecución
 
 ```bash
 uv run main.py
 ```
 
-Afinación, experimentos y video:
+Afinación y experimentos:
 
 ```bash
 uv run afinacion.py 40000                  # barrido completo (5 etapas)
@@ -303,8 +241,6 @@ uv run afinacion.py 160000 --reducida      # barrido corto con más evaluaciones
 uv run experimentos.py 160000              # 30 corridas por variante con los mejores parámetros
 uv run experimentos.py 160000 --inicial    # lo mismo con los parámetros iniciales
 uv run experimentos.py 160000 --graficas   # solo rehace tablas y gráficas con lo guardado
-uv run video.py local --semilla 120        # video de una corrida
-uv run experimental_recorte.py 160000      # variante con recorte al límite
 ```
 
 Con `--procesos N` se indica cuántos núcleos usar.
@@ -327,4 +263,4 @@ mostrar_resultado(ejambre, B, 1980)
 
 - **Modo local:** requiere al menos 3 partículas.
 - **Semilla:** si no se indica, cada ejecución da un resultado un poco distinto.
-- **Gráficas:** descomenta en `main.py` las llamadas a `graficar_convergencia` y `animar_desplazamiento`. Se guardan en `resources/imagenes/`.
+- **Gráfica:** descomenta en `main.py` la llamada a `graficar_convergencia`. Se guarda en `resources/imagenes/`.
